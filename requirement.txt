@@ -1,0 +1,13 @@
+# Python 3.10+，在项目根目录运行 python -m pip install -r requirement.txt
+# 已有满足版本要求的 PyTorch 时，pip 会保留它。运行本项目需要 NVIDIA CUDA 版。
+--find-links https://download.pytorch.org/whl/cu128/torch/
+torch>=2.3.1
+
+# 分词、图像处理和遮罩
+tokenizers>=0.22.2
+Pillow>=10.0
+numpy>=1.26
+
+# 本地 Web 服务
+Flask>=3.0
+Werkzeug>=3.0

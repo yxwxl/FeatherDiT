@@ -1,0 +1,29 @@
+name: Build Linux CUDA libraries
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    container: nvidia/cuda:12.8.1-devel-ubuntu22.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install host compiler and Python
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends g++ python3
+      - name: Compile SM86, SM89 and SM120
+        run: python3 compute/compiler.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: compute-linux-x86_64
+          path: |
+            compute/prebuilt/linux/*.so
+            compute/prebuilt/linux/*.json
+          if-no-files-found: error

@@ -1,0 +1,35 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+
+# 模型、下载临时文件和用户的示例数据库
+/model/
+*.safetensors
+*.part
+/instance/
+
+# 发布库位于 compute/prebuilt/，只忽略本地构建缓存
+/compute/build/
+/dist/
+
+# 本地性能实验保留源码，排除编译产物、生成图和测量结果
+/test/**/build/
+/test/**/*.png
+/test/**/*.jpg
+/test/**/*.webp
+/test/**/*.csv
+/test/**/*.json
+/test/**/*.dll
+/test/**/*.so
+/test/**/*.obj
+/test/**/*.o
+/test/**/*.ptx
+/test/**/*.lib
+/test/**/*.exp
+/test/**/flask_results/
+
+# 本地测试代码依赖的输入素材和量化参数
+!/test/test_vision/meadow.png
+!/test/test_vae/vae_scales.json

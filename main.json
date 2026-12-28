@@ -1,0 +1,20 @@
+{
+    "model": {
+        "dit": "model/dit/qwen_image_2.1_turbo_int8_convrot.safetensors",
+        "qwen-vl": "model/qwen-vl/qwen3vl_8b_int8_convrot.safetensors",
+        "vae": "model/vae/qwen_image_2.1_vae_bf16.safetensors"
+    },
+    "pinning": {
+        "mode": "backbone",
+        "initial_group": "other"
+    },
+    "image_limits": {
+        "max_pixels_per_image": 1048576,
+        "max_total_pixels": 4194304
+    },
+    "server": {
+        "host": "127.0.0.1",
+        "port": 5000,
+        "open_browser": true
+    }
+}

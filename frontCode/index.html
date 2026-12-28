@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>面向 qwen-image-turbo 的极低显存推理加速 CUDA 框架</title>
+  <link rel="stylesheet" href="studio.css?v=6">
+  <script type="module" src="studio.js?v=8"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M10 3c1.3 6.6 2.4 7.7 9 9-6.6 1.3-7.7 2.4-9 9-1.3-6.6-2.4-7.7-9-9 6.6-1.3 7.7-2.4 9-9Z"/><path d="M19 1v6m-3-3h6m-3 13v5m-2.5-2.5h5"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.8 2.8 0 1 1 4.2 2.4c-1.1.7-1.5 1.1-1.5 2.1M12 17h.01"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 5v5h5M3 10a9 9 0 1 1 1.8 7"/></symbol>
+    <symbol id="picture" viewBox="0 0 24 24"><path d="M19 12v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h8M3 17l4.5-4.5 3.5 3.4 4-4 4 4M19 2v6m-3-3h6"/><circle cx="8" cy="9" r="1.4"/></symbol>
+    <symbol id="swap" viewBox="0 0 24 24"><path d="M4 8h16l-4-4m4 12H4l4 4"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="write" viewBox="0 0 24 24"><path d="M12 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M10 15l1-4 9-9 3 3-9 9-4 1Z"/></symbol>
+    <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="at" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 8v6a2.5 2.5 0 0 0 5 0v-2a9 9 0 1 0-4 7.5"/></symbol>
+    <symbol id="brush" viewBox="0 0 24 24"><path d="M8 13 18 3a2.1 2.1 0 1 1 3 3L11 16M8 13c-5-1-2 6-6 7 6 2 11-1 9-4Z"/></symbol>
+  </svg>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 1 22 14 35 18 22 22 18 35 14 22 1 18 14 14Z"/><path d="m29 1 1.5 4.5L35 7l-4.5 1.5L29 13l-1.5-4.5L23 7l4.5-1.5Z"/></svg>
+      极低显存推理
+    </div>
+    <span class="model">Qwen-Image 2.1 Turbo</span>
+    <button id="connection" title="刷新连接状态"><i></i><span>连接中</span></button>
+    <button id="helpBtn" aria-label="使用说明"><svg><use href="#help"/></svg><span>使用说明</span></button>
+  </header>
+
+  <main>
+    <section class="create">
+      <div class="row heading">
+        <h1>图像创作</h1>
+        <button id="inspire"><svg><use href="#spark"/></svg>换个灵感</button>
+        <button id="resetBtn"><svg><use href="#reset"/></svg>重置</button>
+      </div>
+      <form id="editor" novalidate>
+        <div class="compose">
+          <div id="drop">
+            <div id="refs"></div>
+            <button type="button" id="addRef" aria-label="添加参考图" title="点击上传，也可以拖放或粘贴图片">
+              <svg><use href="#plus"/></svg><span>参考图</span>
+            </button>
+          </div>
+          <input id="upload" type="file" accept="image/png,image/jpeg,image/webp,image/bmp,image/avif" multiple hidden>
+          <div id="prompt" role="textbox" aria-label="提示词" aria-multiline="true" aria-controls="picker"
+               aria-autocomplete="list" contenteditable="true" spellcheck="false" data-empty="true"
+               data-hint="描述你想要的画面，或上传参考图。输入 @ 选择要引用的图片…"></div>
+        </div>
+        <div class="tools">
+          <button type="button" class="tool" id="insert" aria-haspopup="listbox" aria-expanded="false">
+            <svg><use href="#at"/></svg><span>引用图片</span>
+          </button>
+          <button type="button" class="tool" id="sizeBtn" aria-controls="sizes" aria-expanded="false">
+            <svg><use href="#sliders"/></svg><span id="summary"></span><svg class="chevron"><use href="#down"/></svg>
+          </button>
+          <span id="pixels"></span>
+          <small id="count">0 字</small>
+          <button type="submit" id="submit" title="Ctrl + Enter">
+            <svg><use href="#spark"/></svg><span>生成图片</span>
+          </button>
+        </div>
+        <div id="sizes" class="popover" hidden>
+          <div class="row"><h3>生成尺寸</h3><small id="sizeNote"></small></div>
+          <div id="presets" class="segmented" aria-label="分辨率"></div>
+          <div id="ratios" aria-label="画幅比例"></div>
+          <div class="dimensions">
+            <label>宽<input id="width" required type="number" min="256" max="4096" value="1920" aria-label="宽度"></label>
+            <button type="button" id="swapBtn" class="icon" title="交换宽高" aria-label="交换宽高"><svg><use href="#swap"/></svg></button>
+            <label>高<input id="height" required type="number" min="256" max="4096" value="1080" aria-label="高度"></label>
+          </div>
+          <small>短边预设 · 可手动输入 256–4096 像素</small>
+        </div>
+      </form>
+      <div class="row hints">
+        <span id="budget">支持上传、拖放或粘贴多张参考图</span>
+        <span id="shortcut"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> 生成</span>
+      </div>
+    </section>
+
+    <section class="works">
+      <div class="row heading">
+        <h2>作品栏</h2><small id="total"></small>
+        <button id="saveExample" title="将当前输入和设置保存为示例"><svg><use href="#plus"/></svg>保存示例</button>
+        <div id="busy" role="status" hidden><i class="spinner"></i>生成中 <span id="elapsed"></span></div>
+        <button class="arrow" id="back" aria-label="上一张"><svg><use href="#next"/></svg></button>
+        <button class="arrow" id="forward" aria-label="下一张"><svg><use href="#next"/></svg></button>
+      </div>
+      <div id="gallery" aria-label="作品与示例"></div>
+    </section>
+  </main>
+
+  <template id="work">
+    <article>
+      <button class="cover" title="放大查看">
+        <img alt=""><span class="tag"></span>
+        <span class="zoom-icon"><svg><use href="#expand"/></svg></span>
+      </button>
+      <div class="row caption">
+        <div><h3></h3><small></small></div>
+        <button class="usePrompt" title="恢复提示词、尺寸、参考图及笔迹">一键参考</button>
+        <button class="icon useRef" title="用作参考图" aria-label="用作参考图"><svg><use href="#picture"/></svg></button>
+        <a class="icon" title="下载 PNG" aria-label="下载 PNG" download><svg><use href="#download"/></svg></a>
+        <button class="icon manageExample"></button>
+      </div>
+    </article>
+  </template>
+
+  <div id="error" role="alert" hidden></div>
+  <div id="notice" role="status" hidden></div>
+  <dialog id="exampleDialog">
+    <form method="dialog">
+      <div class="row"><h2>保存示例</h2><button type="button" class="icon dismiss" aria-label="取消"><svg><use href="#close"/></svg></button></div>
+      <input id="exampleName" placeholder="示例名称" maxlength="60" aria-label="示例名称" autofocus required>
+      <p></p>
+      <button id="confirmExample" value="confirm">保存</button>
+    </form>
+  </dialog>
+  <div id="picker" class="popover" role="listbox" aria-label="选择参考图" hidden></div>
+  <div id="refMenu" class="popover" hidden>
+    <div class="refLarge"><img alt="参考图预览"><span class="tag"></span></div>
+    <div class="row">
+      <button id="cite"><svg><use href="#at"/></svg>引用</button>
+      <button id="replace"><svg><use href="#swap"/></svg>替换</button>
+      <button id="paint"><svg><use href="#brush"/></svg>涂鸦 / 遮罩</button>
+      <!-- 暂停扩图，恢复时同步启用 references.js 中的按钮事件。
+      <button id="extend"><svg><use href="#expand"/></svg>扩图</button>
+      -->
+    </div>
+  </div>
+
+  <dialog id="viewer">
+    <div class="row"><h3></h3><small></small><a class="icon" download aria-label="下载图片"><svg><use href="#download"/></svg></a>
+      <button class="icon dismiss" aria-label="关闭大图"><svg><use href="#close"/></svg></button>
+    </div>
+    <div class="full"><img alt="大图预览" title="点击切换原始大小"></div>
+  </dialog>
+  <dialog id="drawing">
+    <div class="row">
+      <div class="segmented" role="group" aria-label="编辑方式">
+        <button id="inkMode" aria-pressed="true">自由涂鸦</button>
+        <button id="maskMode" aria-pressed="false">强制遮罩</button>
+      </div>
+      <small id="baseSize"></small>
+      <button class="icon dismiss" aria-label="关闭编辑"><svg><use href="#close"/></svg></button>
+    </div>
+    <p id="brushHint" aria-live="polite"></p>
+    <div class="board">
+      <div class="sheet"><img id="sketchBase" alt=""><canvas id="sketch" aria-label="绘制区域"></canvas></div>
+    </div>
+    <div class="row brushes">
+      <input type="color" id="color" value="#ff413d" aria-label="画笔颜色">
+      <input type="range" min="2" max="96" value="6" id="stroke" aria-label="笔画粗细">
+      <button id="eraser" aria-pressed="false">橡皮擦</button>
+      <button id="undo">撤销</button><button id="clearInk">清空</button>
+      <button id="saveInk" class="primary">应用</button>
+    </div>
+  </dialog>
+  <!-- 暂停扩图画布
+  <dialog id="outpaint" aria-labelledby="outTitle">
+    <div class="row">
+      <h2 id="outTitle">扩图</h2><small>拖动原图移动，滚轮或四角等比缩放</small>
+      <button class="icon dismiss" aria-label="取消扩图编辑"><svg><use href="#close"/></svg></button>
+    </div>
+    <div class="outLayout">
+      <div id="outStage">
+        <div id="outFrame">
+          <div id="outTile" tabindex="0" aria-label="原图，方向键移动，按住 Shift 加速">
+            <img id="outImage" draggable="false" alt="扩图原图">
+            <i data-corner="nw"></i><i data-corner="ne"></i>
+            <i data-corner="sw"></i><i data-corner="se"></i>
+          </div>
+        </div>
+      </div>
+      <div class="outControls">
+        <div class="row"><h3>目标画布</h3><small>256 – 4096 px</small></div>
+        <div class="dimensions">
+          <label>宽<input type="number" id="outW" min="256" max="4096" required></label>
+          <button id="outSwap" class="icon" aria-label="交换画布宽高"><svg><use href="#swap"/></svg></button>
+          <label>高<input type="number" id="outH" min="256" max="4096" required></label>
+        </div>
+        <div class="row"><h3>原图缩放</h3><output id="outPercent"></output></div>
+        <input id="outScale" type="range" aria-label="原图缩放" step="any">
+        <div class="row"><span>实际尺寸</span><output id="outPixels"></output></div>
+        <div class="row"><span>左上角位置</span><output id="outPosition"></output></div>
+        <div class="row outActions">
+          <button id="outCenter">居中</button><button id="outOriginal">原始大小</button><button id="outFit">适应画布</button>
+        </div>
+        <p id="outHint" aria-live="polite"></p>
+        <div class="row outFooter">
+          <button id="outRemove">解除扩图</button>
+          <button id="outApply">应用扩图</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+  -->
+  <dialog id="guide">
+    <div class="row"><h2>使用说明</h2><button class="icon dismiss" aria-label="关闭说明"><svg><use href="#close"/></svg></button></div>
+    <h3>参考图片</h3>
+    <p>点击加号，或把图片拖入输入区，也可直接粘贴。输入 @ 后选择图片，例如「让 图片1 中的人物穿上 图片2 中的外套」。方向键选择，回车插入，Esc 取消。</p>
+    <p id="limitInfo"></p>
+    <h3>涂鸦与遮罩</h3>
+    <p>点击参考图 → 涂鸦 / 遮罩。自由涂鸦会把笔迹送入模型，例如「把红圈内的外套换成蓝色，去掉红圈」。模型可能改动其他区域。</p>
+    <p>强制遮罩请涂满要修改的区域，绿色仅用于预览。提示词直接描述目标，例如「把图片1中人物的外套换成深蓝色」。每次选一张底图，宽高均为 256–4096 像素。输出与底图同尺寸，选区外保留原图。清空遮罩后应用即可解除。</p>
+    <!--
+    <h3>单图扩图</h3>
+    <p>先选目标画幅，点击唯一一张参考图 → 扩图。拖动原图，滚轮或四角缩放，棋盘格为待生成区域。应用后可直接生成，也可描述延伸内容。再次点击扩图可调整或解除。</p>
+    -->
+    <h3>示例库</h3>
+    <p>已生成作品的「一键参考」会载入成图、提示词和画幅，所有图片引用都指向这张成图。旁边的图片按钮只会追加参考图。</p>
+    <p>示例的「一键参考」会恢复提示词、画幅、图片顺序和可编辑笔迹。文生图示例只填文字和画幅。去船示例优先使用本页新生成的「雨夜归航」，请先检查选区是否覆盖船和倒影。</p>
+    <p>点击「保存示例」可保存当前输入，作品旁的加号可保存该次生成的设置和封面。图片及笔迹保存在本机，移除示例不会删除原始素材。</p>
+    <h3>生成与保存</h3>
+    <p>点尺寸按钮选择画幅或输入宽高，按 Ctrl + Enter 生成。点击作品可放大，再点一次切换原始大小。刷新页面前请下载作品。开发者控制台中可查看耗时和显存统计。</p>
+  </dialog>
+</body>
+</html>

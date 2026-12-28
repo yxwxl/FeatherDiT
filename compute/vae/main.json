@@ -1,0 +1,18 @@
+{
+    "encode_rows": 256,
+    "decode_rows": 192,
+    "scales": {
+        "decoder.upsamples.3.upsamples.0.residual.0.gamma": 0.024260113015770912,
+        "decoder.upsamples.3.upsamples.0.residual.3.gamma": 0.031367264688014984,
+        "decoder.upsamples.3.upsamples.1.residual.0.gamma": 0.016072062775492668,
+        "decoder.upsamples.3.upsamples.1.residual.3.gamma": 0.03346522897481918,
+        "decoder.upsamples.3.upsamples.2.residual.0.gamma": 0.01303621381521225,
+        "decoder.upsamples.3.upsamples.2.residual.3.gamma": 0.040469370782375336,
+        "decoder.upsamples.4.upsamples.0.residual.0.gamma": 0.021816547960042953,
+        "decoder.upsamples.4.upsamples.0.residual.3.gamma": 0.0291262399405241,
+        "decoder.upsamples.4.upsamples.1.residual.0.gamma": 0.013469809666275978,
+        "decoder.upsamples.4.upsamples.1.residual.3.gamma": 0.03542795032262802,
+        "decoder.upsamples.4.upsamples.2.residual.0.gamma": 0.006852316204458475,
+        "decoder.upsamples.4.upsamples.2.residual.3.gamma": 0.026264533400535583
+    }
+}

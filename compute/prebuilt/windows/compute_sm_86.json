@@ -1,0 +1,5 @@
+{
+  "version": "7eefd2225a50c02040dd240c3d12658f51a5ccd65926881986dab4671b5fe1b0",
+  "sha256": "5e990b9ae2ab1e24cef535e559f45c8787ae88256286a0b283f40939eed57656",
+  "nvcc": "Build cuda_12.8.r12.8/compiler.35583870_0"
+}
